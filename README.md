@@ -1,4 +1,4 @@
-# Provenance Guard
+# Provenance Guard (`ai-content-detector-provenance-guard`)
 
 Provenance Guard is an enterprise-grade backend API, multi-signal detection pipeline, and analytics dashboard designed for creative sharing platforms to identify AI-generated content, protect human attribution, manage user trust, and handle creator appeals.
 
