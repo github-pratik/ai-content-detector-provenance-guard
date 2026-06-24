@@ -78,6 +78,17 @@ Verbatim text for the three label variants that will be shown to the platform's 
 
 ---
 
+## 6. Stretch Features (Planned)
+
+We are pursuing two of the optional stretch features. This section is recorded here before implementation, per the project guidance.
+
+1. **Ensemble Detection (3+ signals)**: Rather than the minimum of two signals, we combine **three** distinct signals (Groq LLM semantic, Type-Token Ratio, and Sentence Length Variance) using the documented weighted-average voting scheme defined in Section 1 (`0.6 / 0.2 / 0.2`, dynamically re-weighted to `0.8 / 0.2` when sentence variance is undefined). The weighting and thresholds are the documented fusion approach this stretch feature requires.
+2. **Analytics Dashboard**: A `/dashboard` view rendering aggregated detection metrics from SQLite — total submissions, attribution breakdown (detection patterns), appeal rate, and **average confidence** as the additional metric of our choosing — plus a live Appeals Review Queue where a moderator can Approve/Reject `under_review` submissions (updating status to `resolved_approved` / `resolved_rejected`).
+
+The final implemented behavior of both features is documented in the README under "Stretch Features Implemented."
+
+---
+
 ## Architecture
 
 ```
