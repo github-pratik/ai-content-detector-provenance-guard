@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Provenance Guard | Analytics Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(17, 24, 39, 0.6);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --primary: #6366f1;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --glass-blur: blur(12px);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: radial-gradient(circle at top right, #1e1b4b, var(--bg-color) 60%);
+            color: var(--text-primary);
+            font-family: 'Outfit', sans-serif;
+            min-height: 100vh;
+            padding: 2rem;
+            line-height: 1.5;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1.5rem;
+        }
+
+        h1 {
+            font-size: 2.25rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #a5b4fc, #6366f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-top: 0.25rem;
+        }
+
+        /* Metrics Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .metric-card {
+            background: var(--card-bg);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -10px rgba(99, 102, 241, 0.3);
+            border-color: rgba(99, 102, 241, 0.4);
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--primary);
+        }
+
+        .metric-card.success::before { background: var(--success); }
+        .metric-card.warning::before { background: var(--warning); }
+        .metric-card.danger::before { background: var(--danger); }
+
+        .metric-title {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        /* Distribution Section */
+        .distribution-section {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        @media (min-width: 768px) {
+            .distribution-section {
+                grid-template-columns: 2fr 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--card-bg);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+
+        .panel-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 9999px;
+            font-weight: 600;
+        }
+
+        .badge-ai { background: rgba(239, 68, 68, 0.15); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
+        .badge-human { background: rgba(16, 185, 129, 0.15); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); }
+        .badge-uncertain { background: rgba(245, 158, 11, 0.15); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.3); }
+        .badge-review { background: rgba(99, 102, 241, 0.15); color: var(--primary); border: 1px solid rgba(99, 102, 241, 0.3); }
+
+        /* Tables */
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            font-size: 0.9rem;
+            vertical-align: middle;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .text-excerpt {
+            max-width: 250px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--text-secondary);
+        }
+
+        .score-display {
+            font-family: monospace;
+            font-weight: bold;
+        }
+
+        /* Action Buttons */
+        .btn-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn {
+            border: none;
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            font-family: inherit;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: scale(1.02);
+        }
+
+        .btn-approve {
+            background-color: var(--success);
+            color: #ffffff;
+        }
+
+        .btn-reject {
+            background-color: var(--danger);
+            color: #ffffff;
+        }
+
+        /* Policy box */
+        .policy-box {
+            background: rgba(99, 102, 241, 0.05);
+            border: 1px dashed rgba(99, 102, 241, 0.3);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .policy-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #a5b4fc;
+            margin-bottom: 0.5rem;
+        }
+
+        .policy-item {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            line-height: 1.4;
+        }
+
+        .policy-item strong {
+            color: var(--text-primary);
+        }
+
+        .policy-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .empty-state {
+            color: var(--text-secondary);
+            text-align: center;
+            padding: 2rem;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>Provenance Guard</h1>
+            <div class="subtitle">Platform Integrity & Attribution Analytics</div>
+        </div>
+        <div class="btn-group">
+            <a href="/log" class="btn" style="background: rgba(255,255,255,0.08); color: white; text-decoration: none; padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid var(--border-color);" target="_blank">View Raw JSON Log</a>
+        </div>
+    </header>
+
+    <!-- Metrics Cards -->
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <div class="metric-title">Total Submissions</div>
+            <div class="metric-value">{{ metrics.total_submissions }}</div>
+        </div>
+        <div class="metric-card success">
+            <div class="metric-title">Average Confidence</div>
+            <div class="metric-value">{{ metrics.avg_confidence }}</div>
+        </div>
+        <div class="metric-card warning">
+            <div class="metric-title">Appeal Rate</div>
+            <div class="metric-value">{{ metrics.appeal_rate }}%</div>
+        </div>
+        <div class="metric-card danger">
+            <div class="metric-title">Uncertain Items</div>
+            <div class="metric-value">{{ metrics.count_uncertain }}</div>
+        </div>
+    </div>
+
+    <div class="distribution-section">
+        <!-- Main Appeals Queue Panel -->
+        <div class="panel">
+            <div class="panel-title">
+                <span>Appeals Under Review</span>
+                <span class="badge badge-review">{{ metrics.active_appeals|length }} Pending</span>
+            </div>
+            
+            <div class="table-container">
+                {% if metrics.active_appeals|length > 0 %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Content ID</th>
+                            <th>Creator</th>
+                            <th>Original Score</th>
+                            <th>Creator Reasoning</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for appeal in metrics.active_appeals %}
+                        <tr>
+                            <td class="score-display" style="font-size: 0.8rem; color: #a5b4fc;">{{ appeal.content_id[:8] }}...</td>
+                            <td>{{ appeal.creator_id }}</td>
+                            <td class="score-display">
+                                <span class="badge {% if appeal.attribution == 'likely_ai' %}badge-ai{% elif appeal.attribution == 'likely_human' %}badge-human{% else %}badge-uncertain{% endif %}">
+                                    {{ appeal.combined_score }} ({{ appeal.attribution }})
+                                </span>
+                            </td>
+                            <td style="max-width: 250px; font-size: 0.85rem; color: var(--text-primary); line-height: 1.4;">
+                                "{{ appeal.appeal_reasoning }}"
+                            </td>
+                            <td>
+                                <form action="/appeal/resolve" method="POST" class="btn-group">
+                                    <input type="hidden" name="content_id" value="{{ appeal.content_id }}">
+                                    <button type="submit" name="action" value="approve" class="btn btn-approve">Approve</button>
+                                    <button type="submit" name="action" value="reject" class="btn btn-reject">Reject</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state">No appeals currently under review.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Policy / Legend Panel -->
+        <div class="panel">
+            <div class="panel-title">Classification Legend</div>
+            
+            <div style="display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.85rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>Likely Human-written (&lt;0.35)</span>
+                    <span class="badge badge-human">{{ metrics.count_human }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>Uncertain (0.35 - 0.75)</span>
+                    <span class="badge badge-uncertain">{{ metrics.count_uncertain }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>Likely AI-generated (&gt;0.75)</span>
+                    <span class="badge badge-ai">{{ metrics.count_ai }}</span>
+                </div>
+            </div>
+
+            <div class="policy-box">
+                <div class="policy-title">Verbatim Transparency Labels</div>
+                <div class="policy-item">
+                    <strong>Likely Human:</strong> "This content shows strong characteristics of being human-written. The style exhibits the natural variation and vocabulary depth typical of original human authorship."
+                </div>
+                <div class="policy-item">
+                    <strong>Uncertain:</strong> "Our analysis of this content was inconclusive. It contains a mix of stylistic patterns that prevent a definitive classification. Reader discretion is advised."
+                </div>
+                <div class="policy-item">
+                    <strong>Likely AI:</strong> "This content shows strong characteristics of being AI-generated. Our analysis detected highly uniform patterns typical of automated writing assistants."
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Submissions History Panel -->
+    <div class="panel">
+        <div class="panel-title">Recent Submissions History</div>
+        <div class="table-container">
+            {% if metrics.recent_submissions|length > 0 %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Content ID</th>
+                        <th>Creator ID</th>
+                        <th>Text Excerpt</th>
+                        <th>Scores (LLM/TTR/Variance)</th>
+                        <th>Combined Score</th>
+                        <th>Label Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in metrics.recent_submissions %}
+                    <tr>
+                        <td style="font-size: 0.8rem; color: var(--text-secondary);">{{ item.timestamp }}</td>
+                        <td class="score-display" style="font-size: 0.8rem; color: #a5b4fc;">{{ item.content_id[:8] }}...</td>
+                        <td>{{ item.creator_id }}</td>
+                        <td class="text-excerpt" title="{{ item.text }}">{{ item.text }}</td>
+                        <td class="score-display" style="font-size: 0.8rem; color: var(--text-secondary);">
+                            {{ item.llm_score }} / {{ item.ttr_score }} / {{ item.variance_score }}
+                        </td>
+                        <td class="score-display" style="font-weight: 600;">{{ item.combined_score }}</td>
+                        <td>
+                            {% if item.status == 'classified' %}
+                                <span class="badge {% if item.attribution == 'likely_ai' %}badge-ai{% elif item.attribution == 'likely_human' %}badge-human{% else %}badge-uncertain{% endif %}">
+                                    {{ item.attribution }}
+                                </span>
+                            {% elif item.status == 'under_review' %}
+                                <span class="badge badge-review">under review</span>
+                            {% elif item.status == 'resolved_approved' %}
+                                <span class="badge badge-human">resolved (approved)</span>
+                            {% elif item.status == 'resolved_rejected' %}
+                                <span class="badge badge-ai">resolved (rejected)</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">No submissions logged yet. Use POST /submit to start processing content.</div>
+            {% endif %}
+        </div>
+    </div>
+
+</body>
+</html>
